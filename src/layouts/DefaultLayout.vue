@@ -1,85 +1,55 @@
 <script setup>
-import { ref } from 'vue'
-
-const isMenuOpen = ref(false)
-
-const toggleMenu = () => {
-  isMenuOpen.value = !isMenuOpen.value
-}
-
-const closeMenu = () => {
-  isMenuOpen.value = false
-}
+import AppHeader from '../components/common/AppHeader.vue'
+import CategoryNavigation from '../components/common/CategoryNavigation.vue'
 </script>
 
 <template>
   <div class="app-shell">
-    <header class="site-header">
-      <div class="site-header__inner">
-        <RouterLink
-          to="/"
-          class="brand"
-          aria-label="30 60 90 홈으로 이동"
-          @click="closeMenu"
-        >
-          <span class="brand__mark">30·60·90</span>
-          <span class="brand__description">서울 틈새 여행</span>
-        </RouterLink>
+    <AppHeader />
 
-        <button
-          type="button"
-          class="menu-button"
-          :aria-expanded="isMenuOpen"
-          aria-controls="main-navigation"
-          aria-label="메뉴 열기"
-          @click="toggleMenu"
-        >
-          <span />
-          <span />
-          <span />
-        </button>
+    <CategoryNavigation />
 
-        <nav
-          id="main-navigation"
-          class="main-navigation"
-          :class="{ 'main-navigation--open': isMenuOpen }"
-          aria-label="주요 메뉴"
-        >
-          <RouterLink to="/recommend" @click="closeMenu">
-            코스 추천
-          </RouterLink>
-
-          <RouterLink to="/places" @click="closeMenu">
-            장소 탐색
-          </RouterLink>
-
-          <RouterLink to="/board" @click="closeMenu">
-            커뮤니티
-          </RouterLink>
-
-          <RouterLink to="/data-sources" @click="closeMenu">
-            데이터 출처
-          </RouterLink>
-
-          <RouterLink to="/about" @click="closeMenu">
-            서비스 소개
-          </RouterLink>
-        </nav>
-      </div>
-    </header>
-
-    <main class="site-main">
+    <main class="app-main">
       <slot />
     </main>
 
-    <footer class="site-footer">
-      <div class="site-footer__inner">
-        <p>
-          30·60·90 — 서울에서 발견하는 짧고 특별한 지역 경험
-        </p>
+    <footer class="global-footer">
+      <div class="global-footer__inner">
+        <div>
+          <RouterLink
+            to="/"
+            class="global-footer__brand"
+          >
+            30 60 90
+          </RouterLink>
 
-        <p>
-          데이터 출처: 한국관광공사 TourAPI 4.0
+          <p>
+            지금 생긴 여유 시간에 맞는
+            서울의 장소를 발견합니다.
+          </p>
+        </div>
+
+        <nav aria-label="하단 메뉴">
+          <RouterLink to="/places">
+            장소 탐색
+          </RouterLink>
+
+          <RouterLink to="/recommend">
+            코스 추천
+          </RouterLink>
+
+          <RouterLink to="/board">
+            커뮤니티
+          </RouterLink>
+
+          <RouterLink to="/data-sources">
+            데이터 출처
+          </RouterLink>
+        </nav>
+
+        <p class="global-footer__source">
+          한국관광공사 TourAPI 4.0
+          · 공공누리 제3유형
         </p>
       </div>
     </footer>

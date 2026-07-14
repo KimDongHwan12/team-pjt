@@ -1,0 +1,288 @@
+:root {
+    --dashboard-blue: #2563eb;
+    --dashboard-blue-dark: #1d4ed8;
+    --dashboard-blue-soft: #eff6ff;
+    --dashboard-blue-pale: #f5f8ff;
+
+    --dashboard-teal: #14b8a6;
+    --dashboard-teal-soft: #ecfdf8;
+
+    --dashboard-green: #22c55e;
+    --dashboard-green-soft: #f0fdf4;
+
+    --dashboard-amber: #f59e0b;
+    --dashboard-amber-soft: #fffbeb;
+
+    --dashboard-red: #ef4444;
+
+    --dashboard-background: #f6f8fc;
+    --dashboard-surface: #ffffff;
+    --dashboard-surface-muted: #f8fafc;
+
+    --dashboard-text: #0f172a;
+    --dashboard-text-secondary: #475569;
+    --dashboard-text-muted: #64748b;
+
+    --dashboard-border: #e2e8f0;
+    --dashboard-border-strong: #cbd5e1;
+
+    --dashboard-shadow-sm:
+        0 3px 12px rgba(15, 23, 42, 0.045);
+
+    --dashboard-shadow-md:
+        0 16px 40px rgba(15, 23, 42, 0.075);
+
+    --dashboard-shadow-lg:
+        0 24px 70px rgba(30, 64, 175, 0.12);
+
+    --dashboard-radius-sm: 10px;
+    --dashboard-radius-md: 14px;
+    --dashboard-radius-lg: 18px;
+    --dashboard-radius-xl: 24px;
+
+    --dashboard-container: 1380px;
+
+    /*
+   * 기존 페이지가 사용 중인 변수도
+   * 새 디자인 색상에 맞춰 유지합니다.
+   */
+    --color-primary: var(--dashboard-blue);
+    --color-primary-dark: var(--dashboard-blue-dark);
+    --color-primary-soft: var(--dashboard-blue-soft);
+    --color-background: var(--dashboard-background);
+    --color-surface: var(--dashboard-surface);
+    --color-text: var(--dashboard-text);
+    --color-text-muted: var(--dashboard-text-muted);
+    --color-border: var(--dashboard-border);
+    --color-black: var(--dashboard-text);
+}
+
+html {
+    min-width: 320px;
+    background: var(--dashboard-background);
+    color: var(--dashboard-text);
+    scroll-behavior: smooth;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background:
+        radial-gradient(circle at 15% -10%,
+            rgba(37, 99, 235, 0.055),
+            transparent 28%),
+        var(--dashboard-background);
+    color: var(--dashboard-text);
+    font-family:
+        Pretendard,
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        'Noto Sans KR',
+        sans-serif;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+}
+
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+a {
+    color: inherit;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+}
+
+.page-container {
+    width:
+        min(calc(100% - 40px),
+            var(--dashboard-container));
+    margin-inline: auto;
+}
+
+.app-shell {
+    min-height: 100vh;
+}
+
+.app-main {
+    min-height: 70vh;
+}
+
+.dashboard-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--dashboard-border);
+    border-radius: var(--dashboard-radius-lg);
+    background: var(--dashboard-surface);
+    box-shadow: var(--dashboard-shadow-sm);
+}
+
+.dashboard-card--padded {
+    padding: 24px;
+}
+
+.dashboard-card--elevated {
+    box-shadow: var(--dashboard-shadow-md);
+}
+
+.dashboard-primary-link,
+.dashboard-secondary-link {
+    display: inline-flex;
+    min-height: 46px;
+    padding: 0 19px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition:
+        transform 0.18s ease,
+        border-color 0.18s ease,
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.dashboard-primary-link {
+    border: 1px solid var(--dashboard-blue);
+    background: var(--dashboard-blue);
+    color: #ffffff;
+    box-shadow:
+        0 10px 24px rgba(37, 99, 235, 0.2);
+}
+
+.dashboard-primary-link:hover {
+    border-color: var(--dashboard-blue-dark);
+    background: var(--dashboard-blue-dark);
+    transform: translateY(-2px);
+}
+
+.dashboard-secondary-link {
+    border: 1px solid var(--dashboard-border);
+    background: var(--dashboard-surface);
+    color: var(--dashboard-text-secondary);
+}
+
+.dashboard-secondary-link:hover {
+    border-color: var(--dashboard-blue);
+    color: var(--dashboard-blue);
+    transform: translateY(-2px);
+}
+
+.dashboard-section-header {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.dashboard-section-header__copy {
+    min-width: 0;
+}
+
+.dashboard-section-header__eyebrow {
+    margin: 0 0 7px;
+    color: var(--dashboard-blue);
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+}
+
+.dashboard-section-header h2 {
+    margin: 0;
+    color: var(--dashboard-text);
+    font-size: 1.17rem;
+    font-weight: 850;
+    letter-spacing: -0.035em;
+    line-height: 1.35;
+}
+
+.dashboard-section-header__description {
+    margin: 7px 0 0;
+    color: var(--dashboard-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.6;
+}
+
+.dashboard-section-header__link {
+    display: inline-flex;
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 2px;
+    align-items: center;
+    gap: 6px;
+    color: var(--dashboard-text-muted);
+    font-size: 0.73rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.dashboard-section-header__link:hover {
+    color: var(--dashboard-blue);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    margin: -1px;
+    padding: 0;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+    white-space: nowrap;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.28);
+    outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+    .page-container {
+        width: min(calc(100% - 28px),
+                var(--dashboard-container));
+    }
+
+    .dashboard-card--padded {
+        padding: 20px;
+    }
+
+    .dashboard-section-header {
+        gap: 14px;
+    }
+
+    .dashboard-section-header__description {
+        max-width: 95%;
+    }
+}
