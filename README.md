@@ -1,101 +1,109 @@
-<<<<<<< HEAD
-# Vue 3 + Vite
+# LocalHub 초기 환경설정
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+LocalHub는 **Vue.js 3 + Vite** 기반의 프론트엔드 SPA 프로젝트입니다.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
-=======
-# Team-PJT
+별도의 백엔드 서버 없이 실행하며, 지역 정보는 프로젝트 내부의 JSON 파일을 사용합니다.
 
+## 1. 프로젝트 가져오기
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://lab.ssafy.com/kyh981014/team-pjt.git
-git branch -M master
-git push -uf origin master
+```bash
+git clone https://lab.ssafy.com/kyh981014/team-pjt.git
+cd team-pjt
 ```
 
-## Integrate with your tools
+## 2. 의존성 설치
 
-* [Set up project integrations](https://lab.ssafy.com/kyh981014/team-pjt/-/settings/integrations)
+```bash
+npm install
+```
 
-## Collaborate with your team
+## 3. 환경변수 설정
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+프로젝트 루트에 `.env` 파일을 생성합니다.
 
-## Test and Deploy
+```env
+VITE_OPENAI_API_KEY=발급받은_API_키
+```
 
-Use the built-in continuous integration in GitLab.
+Vue 코드에서는 다음과 같이 사용합니다.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+```javascript
+const apiKey = import.meta.env.VITE_OPENAI_API_KEY
+```
 
-***
+> `.env` 파일은 Git에 올리지 않습니다.  
+> `VITE_`로 시작하는 값은 브라우저에 노출될 수 있으므로 사용량이 제한된 API 키를 사용합니다.
 
-# Editing this README
+## 4. 개발 서버 실행
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```bash
+npm run dev
+```
 
-## Suggestions for a good README
+실행 후 다음 주소로 접속합니다.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```text
+http://localhost:5173
+```
 
-## Name
-Choose a self-explaining name for your project.
+## 5. JSON 데이터 사용
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+제공받은 JSON 파일은 `public/data` 폴더에 저장합니다.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```text
+public/
+└── data/
+    ├── attractions.json
+    ├── festivals.json
+    └── accommodations.json
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Vue에서는 다음과 같이 불러옵니다.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```javascript
+const response = await fetch('/data/attractions.json')
+const data = await response.json()
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## 6. 프로젝트 빌드
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```bash
+npm run build
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+빌드 결과는 `dist` 폴더에 생성됩니다.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+빌드 결과를 로컬에서 확인하려면 다음 명령어를 실행합니다.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```bash
+npm run preview
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## 7. Git 제외 파일
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+`.gitignore`에 다음 내용을 포함합니다.
 
-## License
-For open source projects, say how it is licensed.
+```gitignore
+node_modules/
+dist/
+.env
+.env.local
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
->>>>>>> bff325f12c81d64e7349911ec18f8ebad0596ac3
+## 주요 명령어
+
+| 명령어 | 설명 |
+|---|---|
+| `npm install` | 의존성 설치 |
+| `npm run dev` | 개발 서버 실행 |
+| `npm run build` | 배포용 파일 생성 |
+| `npm run preview` | 빌드 결과 확인 |
+
+## 주의사항
+
+- Node.js가 설치되어 있어야 합니다.
+- 프로젝트를 처음 받은 경우 반드시 `npm install`을 실행합니다.
+- 지역 정보는 제공된 JSON 파일을 사용합니다.
+- 별도의 백엔드 서버를 사용하지 않습니다.
+- 게시글 데이터는 브라우저의 `localStorage`에 저장합니다.
+- `.env` 파일은 Git 저장소에 포함하지 않습니다.
