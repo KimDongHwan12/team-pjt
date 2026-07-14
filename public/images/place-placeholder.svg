@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title description">
+  <title id="title">장소 기본 이미지</title>
+  <desc id="description">
+    장소 이미지가 없을 때 표시되는 30 60 90 기본 이미지
+  </desc>
+
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eee7ff"></stop>
+      <stop offset="100%" stop-color="#d9ccff"></stop>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#background)"></rect>
+
+  <circle cx="940" cy="130" r="250" fill="#ffffff" opacity="0.28"></circle>
+
+  <circle cx="170" cy="700" r="310" fill="#6837d6" opacity="0.08"></circle>
+
+  <path d="M340 445L470 330L585 420L720 270L895 475" fill="none" stroke="#6837d6" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"></path>
+
+  <circle cx="460" cy="235" r="58" fill="#6837d6" opacity="0.65"></circle>
+
+  <text x="600" y="650" text-anchor="middle" font-family="Arial, sans-serif" font-size="74" font-weight="700" fill="#4b22a9">
+    30·60·90
+  </text>
+</svg>

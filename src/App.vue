@@ -1,7 +1,9 @@
 <script setup>
-import HelloWorld from './components/HelloWorld.vue'
+import ChatbotWidget from './components/chat/ChatbotWidget.vue'
 </script>
 
 <template>
-  <HelloWorld />
+  <RouterView />
+
+  <ChatbotWidget />
 </template>
