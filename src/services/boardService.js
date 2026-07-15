@@ -376,6 +376,44 @@ export const updateBoardPost = (
     return toPublicPost(updatedPost)
 }
 
+export const verifyBoardPostPassword = (
+  postId,
+  password,
+) => {
+  const normalizedPostId = String(
+    postId ?? '',
+  ).trim()
+
+  const normalizedPassword = String(
+    password ?? '',
+  ).trim()
+
+  const posts = readStoredPosts()
+
+  const storedPost = posts.find((post) => {
+    return post.id === normalizedPostId
+  })
+
+  if (!storedPost) {
+    throw createBoardError(
+      'POST_NOT_FOUND',
+      '게시글을 찾을 수 없습니다.',
+    )
+  }
+
+  if (
+    storedPost.password !==
+    normalizedPassword
+  ) {
+    throw createBoardError(
+      'PASSWORD_MISMATCH',
+      '게시글 비밀번호가 일치하지 않습니다.',
+    )
+  }
+
+  return true
+}
+
 export const deleteBoardPost = (
     postId,
     password,

@@ -1,12 +1,10 @@
 <script setup>
-import { computed } from 'vue'
+import {
+  computed,
+} from 'vue'
 
 import PlaceImage from '../place/PlaceImage.vue'
 import RatingSummary from '../rating/RatingSummary.vue'
-
-import {
-  formatDistance,
-} from '../../utils/distance'
 
 const props = defineProps({
   place: {
@@ -14,110 +12,301 @@ const props = defineProps({
     required: true,
   },
 
-  usesCurrentLocation: {
+  isLast: {
     type: Boolean,
     default: false,
   },
 })
 
-const distanceDescription = computed(() => {
-  if (
-    props.place.sequence === 1 &&
-    props.usesCurrentLocation &&
-    Number.isFinite(
+const sequenceNumber = computed(() => {
+  const value = Number(
+    props.place.sequence,
+  )
+
+  return Number.isFinite(value)
+    ? value
+    : 1
+})
+
+const stayMinutes = computed(() => {
+  const value = Number(
+    props.place.recommendedStayMinutes,
+  )
+
+  return Number.isFinite(value)
+    ? value
+    : null
+})
+
+const distanceValue = computed(() => {
+  if (sequenceNumber.value === 1) {
+    const originDistance = Number(
       props.place.distanceFromOriginKm,
     )
-  ) {
-    return `현재 위치에서 직선거리 ${formatDistance(
-      props.place.distanceFromOriginKm,
-    )}`
+
+    return Number.isFinite(originDistance)
+      ? originDistance
+      : null
   }
+
+  const previousDistance = Number(
+    props.place.distanceFromPreviousKm,
+  )
+
+  return Number.isFinite(previousDistance)
+    ? previousDistance
+    : null
+})
+
+const distanceTitle = computed(() => {
+  return sequenceNumber.value === 1
+    ? '출발지에서'
+    : '이전 장소에서'
+})
+
+const formattedDistance = computed(() => {
+  if (distanceValue.value === null) {
+    return '거리 기준 없음'
+  }
+
+  if (distanceValue.value < 1) {
+    return `${Math.round(
+      distanceValue.value * 1000,
+    ).toLocaleString('ko-KR')}m`
+  }
+
+  return `${distanceValue.value.toFixed(
+    1,
+  )}km`
+})
+
+const recommendationReasons = computed(() => {
+  const reasons = Array.isArray(
+    props.place.recommendationReasons,
+  )
+    ? props.place.recommendationReasons
+    : []
+
+  return reasons
+    .map((reason) => {
+      return String(reason).trim()
+    })
+    .filter(Boolean)
+    .slice(0, 3)
+})
+
+const mapUrl = computed(() => {
+  const latitude = Number(
+    props.place.latitude,
+  )
+
+  const longitude = Number(
+    props.place.longitude,
+  )
 
   if (
-    props.place.sequence > 1 &&
-    Number.isFinite(
-      props.place.distanceFromPreviousKm,
-    )
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
   ) {
-    return `이전 장소에서 직선거리 ${formatDistance(
-      props.place.distanceFromPreviousKm,
-    )}`
+    return ''
   }
 
-  return '추천 코스의 첫 번째 장소'
+  const query = encodeURIComponent(
+    `${latitude},${longitude}`,
+  )
+
+  return (
+    `https://www.google.com/maps/search/` +
+    `?api=1&query=${query}`
+  )
+})
+
+const detailRoute = computed(() => {
+  return {
+    name: 'place-detail',
+
+    params: {
+      id: props.place.id,
+    },
+
+    query: {
+      category: props.place.typeKey,
+    },
+  }
 })
 </script>
 
 <template>
-  <article class="recommendation-place-card">
-    <div class="recommendation-place-card__sequence">
-      <span>COURSE</span>
-      <strong>
+  <article class="recommend-route-card">
+    <div class="recommend-route-card__sequence">
+      <span>
+        {{ sequenceNumber }}
+      </span>
+
+      <small>
         {{
-          String(place.sequence).padStart(2, '0')
+          sequenceNumber === 1
+            ? 'START'
+            : `STOP ${sequenceNumber}`
         }}
-      </strong>
+      </small>
     </div>
 
-    <div class="recommendation-place-card__image">
+    <div class="recommend-route-card__image">
       <PlaceImage
         :src="place.imageUrl"
         :alt="`${place.title} 대표 이미지`"
       />
+
+      <span class="recommend-route-card__category">
+        {{ place.typeLabel }}
+      </span>
     </div>
 
-    <div class="recommendation-place-card__content">
-      <div class="recommendation-place-card__meta">
-        <span>{{ place.typeLabel }}</span>
+    <div class="recommend-route-card__content">
+      <header class="recommend-route-card__header">
+        <div>
+          <p>
+            {{
+              sequenceNumber === 1
+                ? '첫 번째 추천 장소'
+                : `${sequenceNumber}번째 추천 장소`
+            }}
+          </p>
+
+          <h3>{{ place.title }}</h3>
+        </div>
+
+        <RatingSummary
+          :poi-id="String(place.id)"
+          compact
+        />
+      </header>
+
+      <p class="recommend-route-card__address">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"
+          />
+
+          <circle
+            cx="12"
+            cy="10"
+            r="2.5"
+          />
+        </svg>
 
         <span>
-          약 {{ place.recommendedStayMinutes }}분 체류
+          {{
+            place.address ||
+            '주소 정보 없음'
+          }}
         </span>
-      </div>
-
-      <h3>{{ place.title }}</h3>
-
-      <p class="recommendation-place-card__address">
-        {{ place.address || '주소 정보 없음' }}
       </p>
 
-      <p class="recommendation-place-card__distance">
-  {{ distanceDescription }}
-</p>
+      <dl class="recommend-route-card__metrics">
+        <div>
+          <dt>추천 체류</dt>
 
-<RatingSummary
-  :poi-id="place.id"
-  compact
-/>
+          <dd>
+            {{
+              stayMinutes !== null
+                ? `${stayMinutes}분`
+                : '정보 없음'
+            }}
+          </dd>
+        </div>
 
-<ul
-  v-if="place.recommendationReasons.length"
-        class="recommendation-reason-list"
-        aria-label="추천 이유"
+        <div>
+          <dt>{{ distanceTitle }}</dt>
+
+          <dd>
+            {{ formattedDistance }}
+          </dd>
+        </div>
+
+        <div>
+          <dt>장소 분류</dt>
+
+          <dd>
+            {{ place.typeLabel }}
+          </dd>
+        </div>
+      </dl>
+
+      <div
+        v-if="recommendationReasons.length"
+        class="recommend-route-card__reasons"
       >
-        <li
-          v-for="reason in place.recommendationReasons"
-          :key="reason"
-        >
-          {{ reason }}
-        </li>
-      </ul>
+        <strong>추천 이유</strong>
 
-      <RouterLink
-        :to="{
-          name: 'place-detail',
-          params: {
-            id: place.id,
-          },
-          query: {
-            category: place.typeKey,
-          },
-        }"
-        class="recommendation-place-card__link"
+        <div>
+          <span
+            v-for="reason in recommendationReasons"
+            :key="reason"
+          >
+            {{ reason }}
+          </span>
+        </div>
+      </div>
+
+      <div
+        v-else
+        class="recommend-route-card__reasons"
       >
-        장소 상세 보기
-        <span aria-hidden="true">→</span>
-      </RouterLink>
+        <strong>추천 이유</strong>
+
+        <div>
+          <span>
+            현재 조건에 맞는 서울 장소
+          </span>
+        </div>
+      </div>
+
+      <footer class="recommend-route-card__footer">
+        <p>
+          거리와 체류 시간은 추천 규칙에 따른
+          참고값이며 실제 이동시간이 아닙니다.
+        </p>
+
+        <div class="recommend-route-card__actions">
+          <a
+            v-if="mapUrl"
+            :href="mapUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="recommend-route-card__map-link"
+          >
+            지도 확인
+          </a>
+
+          <RouterLink
+            :to="detailRoute"
+            class="recommend-route-card__detail-link"
+          >
+            장소 상세
+
+            <span aria-hidden="true">
+              →
+            </span>
+          </RouterLink>
+        </div>
+      </footer>
+    </div>
+
+    <div
+      v-if="!isLast"
+      class="recommend-route-card__connector"
+      aria-hidden="true"
+    >
+      <span></span>
+
+      <small>다음 장소</small>
+
+      <span></span>
     </div>
   </article>
 </template>

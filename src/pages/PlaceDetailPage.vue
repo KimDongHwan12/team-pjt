@@ -5,129 +5,379 @@ import {
   watch,
 } from 'vue'
 
-import { useRoute } from 'vue-router'
+import {
+  useRoute,
+} from 'vue-router'
 
 import DefaultLayout from '../layouts/DefaultLayout.vue'
+
 import PlaceImage from '../components/place/PlaceImage.vue'
 import PlaceCard from '../components/place/PlaceCard.vue'
+
+import RatingSummary from '../components/rating/RatingSummary.vue'
 import PlaceRatingPanel from '../components/rating/PlaceRatingPanel.vue'
 
 import {
-  findPlaceById,
-  loadPlaceCategory,
+  loadAllPlaceCategories,
 } from '../services/seoulDataService'
 
-import {
-  formatTourApiDate,
-} from '../utils/placeNormalizer'
+const RELATED_PLACE_LIMIT = 4
 
 const route = useRoute()
 
+const allPlaces = ref([])
 const place = ref(null)
-const relatedPlaces = ref([])
-const isLoading = ref(false)
+const dataErrors = ref([])
+
+const isLoading = ref(true)
 const errorMessage = ref('')
 
-let latestRequestId = 0
+const activeImageIndex = ref(0)
+
+const requestedPlaceId = computed(() => {
+  return String(
+    route.params.id ?? '',
+  ).trim()
+})
+
+const requestedCategoryKey = computed(() => {
+  return String(
+    route.query.category ?? '',
+  ).trim()
+})
+
+const imageCandidates = computed(() => {
+  if (!place.value) {
+    return []
+  }
+
+  const candidates = [
+    place.value.originalImageUrl,
+    place.value.imageUrl,
+  ]
+    .map((imageUrl) => {
+      return String(imageUrl ?? '').trim()
+    })
+    .filter(Boolean)
+
+  return [
+    ...new Set(candidates),
+  ]
+})
+
+const activeImageUrl = computed(() => {
+  return (
+    imageCandidates.value[
+      activeImageIndex.value
+    ] ?? ''
+  )
+})
+
+const latitude = computed(() => {
+  const value = Number(
+    place.value?.latitude,
+  )
+
+  return Number.isFinite(value)
+    ? value
+    : null
+})
+
+const longitude = computed(() => {
+  const value = Number(
+    place.value?.longitude,
+  )
+
+  return Number.isFinite(value)
+    ? value
+    : null
+})
+
+const hasValidCoordinate = computed(() => {
+  return (
+    latitude.value !== null &&
+    longitude.value !== null
+  )
+})
+
+const coordinateText = computed(() => {
+  if (!hasValidCoordinate.value) {
+    return '좌표 정보 없음'
+  }
+
+  return [
+    latitude.value.toFixed(6),
+    longitude.value.toFixed(6),
+  ].join(', ')
+})
 
 const mapUrl = computed(() => {
-  if (
-    !place.value ||
-    !place.value.hasCoordinate
-  ) {
+  if (!hasValidCoordinate.value) {
     return ''
   }
 
   const query = encodeURIComponent(
-    `${place.value.latitude},${place.value.longitude}`,
+    `${latitude.value},${longitude.value}`,
   )
 
-  return `https://www.google.com/maps/search/?api=1&query=${query}`
+  return [
+    'https://www.google.com/maps/search/',
+    `?api=1&query=${query}`,
+  ].join('')
 })
 
-const telephoneUrl = computed(() => {
-  if (!place.value?.telephone) {
+const telephoneHref = computed(() => {
+  const telephone = String(
+    place.value?.telephone ?? '',
+  ).trim()
+
+  if (!telephone) {
     return ''
   }
 
-  const number = place.value.telephone.replace(
-    /[^\d+]/g,
-    '',
-  )
-
-  return number ? `tel:${number}` : ''
-})
-
-const modifiedDate = computed(() => {
-  return formatTourApiDate(
-    place.value?.modifiedAt,
-  )
-})
-
-const loadPlaceDetail = async () => {
-  const requestId = ++latestRequestId
-
-  isLoading.value = true
-  errorMessage.value = ''
-  place.value = null
-  relatedPlaces.value = []
-
-  try {
-    const result = await findPlaceById(
-      route.params.id,
-      String(route.query.category ?? ''),
+  const normalizedTelephone =
+    telephone.replace(
+      /[^\d+]/g,
+      '',
     )
 
-    if (requestId !== latestRequestId) {
-      return
+  return normalizedTelephone
+    ? `tel:${normalizedTelephone}`
+    : ''
+})
+
+const categoryListRoute = computed(() => {
+  if (!place.value?.typeKey) {
+    return {
+      name: 'places',
     }
+  }
 
-    if (!result.place) {
-      errorMessage.value =
-        '해당 장소를 찾을 수 없습니다.'
+  return {
+    name: 'places',
 
-      return
-    }
+    query: {
+      category: place.value.typeKey,
+    },
+  }
+})
 
-    place.value = result.place
+const placeAddress = computed(() => {
+  return String(
+    place.value?.address ??
+      place.value?.primaryAddress ??
+      '',
+  ).trim()
+})
 
-    try {
-      const category = await loadPlaceCategory(
-        result.place.typeKey,
+const secondaryAddress = computed(() => {
+  const value = String(
+    place.value?.secondaryAddress ??
+      '',
+  ).trim()
+
+  if (
+    !value ||
+    value === placeAddress.value
+  ) {
+    return ''
+  }
+
+  return value
+})
+
+const formatSourceDate = (value) => {
+  const normalizedValue = String(
+    value ?? '',
+  )
+    .replace(/\D/g, '')
+    .trim()
+
+  if (normalizedValue.length < 8) {
+    return '정보 없음'
+  }
+
+  const year = normalizedValue.slice(0, 4)
+  const month = normalizedValue.slice(4, 6)
+  const day = normalizedValue.slice(6, 8)
+
+  return `${year}.${month}.${day}`
+}
+
+const modifiedDateText = computed(() => {
+  return formatSourceDate(
+    place.value?.modifiedAt ||
+      place.value?.createdAt,
+  )
+})
+
+const sourceCodeText = computed(() => {
+  const contentTypeId = String(
+    place.value?.contentTypeId ?? '',
+  ).trim()
+
+  return (
+    contentTypeId ||
+    String(
+      place.value?.typeKey ?? '',
+    ).trim() ||
+    '정보 없음'
+  )
+})
+
+const copyrightCodeText = computed(() => {
+  const code = String(
+    place.value?.copyrightDivisionCode ??
+      place.value?.copyrightCode ??
+      '',
+  ).trim()
+
+  return code || '정보 없음'
+})
+
+const calculatePlaceQuality = (
+  targetPlace,
+) => {
+  return [
+    targetPlace.imageUrl,
+    targetPlace.address,
+    targetPlace.telephone,
+    targetPlace.hasCoordinate,
+  ].filter(Boolean).length
+}
+
+const relatedPlaces = computed(() => {
+  if (!place.value) {
+    return []
+  }
+
+  return allPlaces.value
+    .filter((candidate) => {
+      return (
+        String(candidate.id) !==
+          String(place.value.id) &&
+        candidate.typeKey ===
+          place.value.typeKey
       )
-
-      if (requestId !== latestRequestId) {
-        return
-      }
-
-      relatedPlaces.value = category.items
-        .filter(
-          (item) => item.id !== result.place.id,
+    })
+    .sort((firstPlace, secondPlace) => {
+      return (
+        calculatePlaceQuality(
+          secondPlace,
+        ) -
+          calculatePlaceQuality(
+            firstPlace,
+          ) ||
+        firstPlace.title.localeCompare(
+          secondPlace.title,
+          'ko',
         )
-        .slice(0, 3)
-    } catch {
-      relatedPlaces.value = []
+      )
+    })
+    .slice(
+      0,
+      RELATED_PLACE_LIMIT,
+    )
+})
+
+const selectImage = (index) => {
+  if (
+    index < 0 ||
+    index >= imageCandidates.value.length
+  ) {
+    return
+  }
+
+  activeImageIndex.value = index
+}
+
+const findRequestedPlace = (
+  places,
+) => {
+  const id = requestedPlaceId.value
+  const categoryKey =
+    requestedCategoryKey.value
+
+  if (!id) {
+    return null
+  }
+
+  if (categoryKey) {
+    const exactPlace = places.find(
+      (candidate) => {
+        return (
+          String(candidate.id) === id &&
+          candidate.typeKey ===
+            categoryKey
+        )
+      },
+    )
+
+    if (exactPlace) {
+      return exactPlace
     }
+  }
+
+  return (
+    places.find((candidate) => {
+      return (
+        String(candidate.id) === id
+      )
+    }) ?? null
+  )
+}
+
+const loadPlaceDetail = async () => {
+  isLoading.value = true
+  errorMessage.value = ''
+  dataErrors.value = []
+  place.value = null
+  activeImageIndex.value = 0
+
+  try {
+    const result =
+      await loadAllPlaceCategories()
+
+    const loadedPlaces = Array.isArray(
+      result.places,
+    )
+      ? result.places
+      : []
+
+    allPlaces.value = loadedPlaces
+
+    dataErrors.value = Array.isArray(
+      result.errors,
+    )
+      ? result.errors
+      : []
+
+    place.value =
+      findRequestedPlace(
+        loadedPlaces,
+      )
   } catch (error) {
-    if (requestId !== latestRequestId) {
-      return
-    }
+    console.error(
+      '장소 상세 데이터를 불러오지 못했습니다.',
+      error,
+    )
+
+    allPlaces.value = []
+    place.value = null
 
     errorMessage.value =
       error instanceof Error
         ? error.message
-        : '장소 정보를 불러오지 못했습니다.'
+        : '장소 상세 데이터를 불러오지 못했습니다.'
   } finally {
-    if (requestId === latestRequestId) {
-      isLoading.value = false
-    }
+    isLoading.value = false
   }
 }
 
 watch(
   [
-    () => route.params.id,
-    () => route.query.category,
+    requestedPlaceId,
+    requestedCategoryKey,
   ],
   loadPlaceDetail,
   {
@@ -138,237 +388,557 @@ watch(
 
 <template>
   <DefaultLayout>
-    <section class="place-detail-page">
+    <section class="place-detail-dashboard-page">
       <div class="page-container">
-        <nav
-          class="place-breadcrumb"
-          aria-label="현재 위치"
-        >
-          <RouterLink to="/">홈</RouterLink>
-          <span aria-hidden="true">/</span>
-          <RouterLink to="/places">
-            장소 탐색
-          </RouterLink>
-
-          <template v-if="place">
-            <span aria-hidden="true">/</span>
-            <span>{{ place.title }}</span>
-          </template>
-        </nav>
-
-        <div
+        <section
           v-if="isLoading"
           class="place-detail-loading"
-          aria-live="polite"
+          aria-label="장소 상세 정보를 불러오는 중"
         >
-          장소 정보를 불러오는 중입니다.
-        </div>
+          <div class="place-detail-loading__summary">
+            <span></span>
+            <strong></strong>
+            <p></p>
+            <p></p>
+          </div>
 
-        <div
+          <div class="place-detail-loading__image"></div>
+
+          <div class="place-detail-loading__content">
+            <span
+              v-for="index in 4"
+              :key="index"
+            ></span>
+          </div>
+        </section>
+
+        <section
           v-else-if="errorMessage"
-          class="place-empty-state"
+          class="place-detail-state-card"
         >
-          <h1>장소를 찾을 수 없습니다.</h1>
+          <div class="place-detail-state-card__icon">
+            !
+          </div>
+
+          <h1>
+            장소 정보를 불러오지 못했습니다.
+          </h1>
+
           <p>{{ errorMessage }}</p>
+
+          <button
+            type="button"
+            class="dashboard-primary-link"
+            @click="loadPlaceDetail"
+          >
+            다시 불러오기
+          </button>
+        </section>
+
+        <section
+          v-else-if="!place"
+          class="place-detail-state-card"
+        >
+          <div class="place-detail-state-card__icon">
+            ⌕
+          </div>
+
+          <h1>
+            장소를 찾을 수 없습니다.
+          </h1>
+
+          <p>
+            요청한 장소가 현재 연결된 서울
+            데이터에 존재하지 않습니다.
+          </p>
 
           <RouterLink
             to="/places"
-            class="button button--primary"
+            class="dashboard-primary-link"
           >
-            장소 목록으로
+            전체 장소 보기
           </RouterLink>
-        </div>
+        </section>
 
-        <template v-else-if="place">
-          <article class="place-detail">
-            <div class="place-detail__image">
-              <PlaceImage
-                :src="
-                  place.originalImageUrl ||
-                  place.imageUrl
-                "
-                :alt="`${place.title} 대표 이미지`"
-                loading="eager"
+        <template v-else>
+          <nav
+            class="place-detail-breadcrumb"
+            aria-label="현재 위치"
+          >
+            <RouterLink to="/">
+              홈
+            </RouterLink>
+
+            <span aria-hidden="true">
+              /
+            </span>
+
+            <RouterLink to="/places">
+              장소 탐색
+            </RouterLink>
+
+            <span aria-hidden="true">
+              /
+            </span>
+
+            <RouterLink
+              :to="categoryListRoute"
+            >
+              {{ place.typeLabel }}
+            </RouterLink>
+
+            <span aria-hidden="true">
+              /
+            </span>
+
+            <strong>
+              {{ place.title }}
+            </strong>
+          </nav>
+
+          <div
+            v-if="dataErrors.length"
+            class="places-data-warning"
+            role="status"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+
+              <path
+                d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"
               />
-            </div>
+            </svg>
 
-            <div class="place-detail__content">
-              <p class="eyebrow">
-                {{ place.typeLabel }}
+            <div>
+              <strong>
+                일부 서울 데이터를 불러오지
+                못했습니다.
+              </strong>
+
+              <p>
+                현재 장소와 정상적으로 읽은
+                관련 장소만 표시합니다.
               </p>
+            </div>
+          </div>
+
+          <header class="place-detail-hero">
+            <div class="place-detail-hero__summary">
+              <div class="place-detail-hero__badges">
+                <RouterLink
+                  :to="categoryListRoute"
+                  class="place-detail-category-badge"
+                >
+                  {{ place.typeLabel }}
+                </RouterLink>
+
+                <span
+                  v-if="
+                    place.hasCoordinate &&
+                    place.isCoordinateInSeoul
+                  "
+                  class="place-detail-coordinate-badge"
+                >
+                  서울 좌표 확인
+                </span>
+              </div>
 
               <h1>{{ place.title }}</h1>
 
-              <p class="place-detail__address">
-                {{
-                  place.address ||
-                  '주소 정보가 제공되지 않았습니다.'
-                }}
+              <p class="place-detail-hero__address">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"
+                  />
+
+                  <circle
+                    cx="12"
+                    cy="10"
+                    r="2.5"
+                  />
+                </svg>
+
+                <span>
+                  {{
+                    placeAddress ||
+                    '주소 정보 없음'
+                  }}
+                </span>
               </p>
 
-              <div class="place-detail__actions">
+              <RatingSummary
+                :poi-id="place.id"
+              />
+
+              <div class="place-detail-hero__actions">
                 <a
                   v-if="mapUrl"
                   :href="mapUrl"
-                  class="button button--primary"
                   target="_blank"
                   rel="noopener noreferrer"
+                  class="dashboard-primary-link"
                 >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M9 18 3 21V6l6-3 6 3 6-3v15l-6 3-6-3Z"
+                    />
+
+                    <path d="M9 3v15" />
+                    <path d="M15 6v15" />
+                  </svg>
+
                   지도에서 보기
                 </a>
 
                 <a
-                  v-if="telephoneUrl"
-                  :href="telephoneUrl"
-                  class="button button--secondary"
+                  v-if="telephoneHref"
+                  :href="telephoneHref"
+                  class="dashboard-secondary-link"
                 >
-                  전화하기
+                  전화 연결
                 </a>
 
                 <RouterLink
-                  :to="{
-                    name: 'places',
-                    query: {
-                      category: place.typeKey,
-                    },
-                  }"
-                  class="button button--secondary"
+                  :to="categoryListRoute"
+                  class="dashboard-secondary-link"
                 >
                   같은 분류 보기
                 </RouterLink>
               </div>
+
+              <p class="place-detail-hero__notice">
+                실제 운영시간, 가격, 휴무일과
+                예약 가능 여부는 제공 데이터에
+                없으면 안내하지 않습니다.
+              </p>
             </div>
-          </article>
 
-          <section class="place-information">
-            <h2>기본 정보</h2>
+            <div class="place-detail-gallery">
+              <div class="place-detail-gallery__main">
+                <PlaceImage
+                  :src="activeImageUrl"
+                  :alt="`${place.title} 대표 이미지`"
+                />
 
-            <dl>
-              <div>
-                <dt>분류</dt>
-                <dd>{{ place.typeLabel }}</dd>
+                <span class="place-detail-gallery__label">
+                  한국관광공사 제공 이미지
+                </span>
               </div>
 
-              <div>
-                <dt>주소</dt>
-                <dd>
-                  {{
-                    place.address ||
-                    '정보 없음'
-                  }}
-                </dd>
+              <div
+                v-if="imageCandidates.length > 1"
+                class="place-detail-gallery__thumbnails"
+              >
+                <button
+                  v-for="(
+                    imageUrl,
+                    index
+                  ) in imageCandidates"
+                  :key="imageUrl"
+                  type="button"
+                  :class="{
+                    'place-detail-gallery__thumbnail--active':
+                      activeImageIndex === index,
+                  }"
+                  :aria-label="`${index + 1}번째 이미지 보기`"
+                  @click="selectImage(index)"
+                >
+                  <PlaceImage
+                    :src="imageUrl"
+                    :alt="`${place.title} ${index + 1}번째 이미지`"
+                  />
+                </button>
               </div>
 
-              <div>
-                <dt>우편번호</dt>
-                <dd>
-                  {{
-                    place.zipcode ||
-                    '정보 없음'
-                  }}
-                </dd>
+              <div
+                v-else
+                class="place-detail-gallery__single-note"
+              >
+                <strong>
+                  대표 이미지
+                </strong>
+
+                <span>
+                  현재 데이터에 제공된 이미지만
+                  표시합니다.
+                </span>
               </div>
+            </div>
+          </header>
 
-              <div>
-                <dt>전화번호</dt>
-                <dd>
-                  {{
-                    place.telephone ||
-                    '정보 없음'
-                  }}
-                </dd>
-              </div>
+          <section class="place-detail-main-grid">
+            <div class="place-detail-information-column">
+              <article class="place-detail-dashboard-card">
+                <header class="place-detail-card-header">
+                  <div>
+                    <p>PLACE INFORMATION</p>
 
-              <div>
-                <dt>좌표</dt>
-                <dd v-if="place.hasCoordinate">
-                  위도 {{ place.latitude }},
-                  경도 {{ place.longitude }}
+                    <h2>장소 기본 정보</h2>
+                  </div>
 
-                  <span
-                    v-if="
-                      !place.isCoordinateInSeoul
-                    "
-                    class="coordinate-warning"
+                  <RouterLink
+                    :to="categoryListRoute"
                   >
-                    좌표 확인 필요
-                  </span>
-                </dd>
+                    {{ place.typeLabel }}
+                  </RouterLink>
+                </header>
 
-                <dd v-else>
-                  정보 없음
-                </dd>
-              </div>
+                <dl class="place-detail-info-grid">
+                  <div class="place-detail-info-item">
+                    <dt>
+                      <span aria-hidden="true">
+                        ⌖
+                      </span>
 
-              <div>
-                <dt>최종 수정</dt>
-                <dd>
-                  {{
-                    modifiedDate ||
-                    '정보 없음'
-                  }}
-                </dd>
-              </div>
+                      주소
+                    </dt>
 
-              <div>
-                <dt>콘텐츠 ID</dt>
-                <dd>{{ place.id }}</dd>
-              </div>
+                    <dd>
+                      {{
+                        placeAddress ||
+                        '주소 정보 없음'
+                      }}
 
-              <div>
-                <dt>원본 파일</dt>
-                <dd>
-                  {{ place.sourceFileName }}
-                </dd>
+                      <small
+                        v-if="secondaryAddress"
+                      >
+                        {{ secondaryAddress }}
+                      </small>
+                    </dd>
+                  </div>
+
+                  <div class="place-detail-info-item">
+                    <dt>
+                      <span aria-hidden="true">
+                        ☎
+                      </span>
+
+                      전화번호
+                    </dt>
+
+                    <dd>
+                      <a
+                        v-if="telephoneHref"
+                        :href="telephoneHref"
+                      >
+                        {{ place.telephone }}
+                      </a>
+
+                      <span v-else>
+                        전화 정보 없음
+                      </span>
+                    </dd>
+                  </div>
+
+                  <div class="place-detail-info-item">
+                    <dt>
+                      <span aria-hidden="true">
+                        ◎
+                      </span>
+
+                      좌표
+                    </dt>
+
+                    <dd>
+                      {{ coordinateText }}
+
+                      <a
+                        v-if="mapUrl"
+                        :href="mapUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        외부 지도에서 확인
+                      </a>
+                    </dd>
+                  </div>
+
+                  <div class="place-detail-info-item">
+                    <dt>
+                      <span aria-hidden="true">
+                        ▦
+                      </span>
+
+                      데이터 분류
+                    </dt>
+
+                    <dd>
+                      {{ place.typeLabel }}
+
+                      <small>
+                        코드:
+                        {{ sourceCodeText }}
+                      </small>
+                    </dd>
+                  </div>
+
+                  <div class="place-detail-info-item">
+                    <dt>
+                      <span aria-hidden="true">
+                        ◷
+                      </span>
+
+                      데이터 수정일
+                    </dt>
+
+                    <dd>
+                      {{ modifiedDateText }}
+                    </dd>
+                  </div>
+
+                  <div class="place-detail-info-item">
+                    <dt>
+                      <span aria-hidden="true">
+                        ©
+                      </span>
+
+                      저작권 구분
+                    </dt>
+
+                    <dd>
+                      {{ copyrightCodeText }}
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+
+              <article class="place-detail-dashboard-card">
+                <header class="place-detail-card-header">
+                  <div>
+                    <p>DATA POLICY</p>
+
+                    <h2>
+                      공공데이터 이용 안내
+                    </h2>
+                  </div>
+
+                  <RouterLink to="/data-sources">
+                    출처 확인
+                  </RouterLink>
+                </header>
+
+                <div class="place-detail-data-guide">
+                  <div class="place-detail-data-guide__icon">
+                    i
+                  </div>
+
+                  <div>
+                    <strong>
+                      한국관광공사 TourAPI 4.0
+                    </strong>
+
+                    <p>
+                      이 장소 정보는 제공받은
+                      서울 관광 JSON의 원본 값을
+                      화면 표시용으로 정규화해
+                      사용합니다.
+                    </p>
+                  </div>
+                </div>
+
+                <ul class="place-detail-policy-list">
+                  <li>
+                    원본 JSON 내용을 직접
+                    수정하지 않습니다.
+                  </li>
+
+                  <li>
+                    데이터에 없는 운영시간,
+                    가격, 휴무일과 예약 정보를
+                    추정하지 않습니다.
+                  </li>
+
+                  <li>
+                    방문 전 운영 기관의 공식
+                    정보를 다시 확인해야 합니다.
+                  </li>
+                </ul>
+              </article>
+            </div>
+
+            <aside class="place-detail-rating-column">
+              <div class="place-detail-rating-sticky">
+                <PlaceRatingPanel
+                  :poi-id="place.id"
+                  :place-title="place.title"
+                />
               </div>
-            </dl>
+            </aside>
           </section>
-
-<PlaceRatingPanel
-  :poi-id="place.id"
-  :place-title="place.title"
-/>
-
-          <aside class="place-data-notice">
-            <strong>데이터 안내</strong>
-
-            <p>
-              이 화면은
-              <code>
-                public/data/seoul/{{
-                  place.sourceFileName
-                }}
-              </code>
-              원본 데이터를 읽어 표시합니다.
-              운영시간, 요금, 현재 영업 여부는
-              원본 파일에 포함되지 않을 수 있습니다.
-            </p>
-          </aside>
 
           <section
             v-if="relatedPlaces.length"
-            class="related-place-section"
+            class="place-detail-related-section"
           >
-            <div class="section-heading">
-              <p class="eyebrow">
-                MORE PLACES
-              </p>
+            <header class="place-detail-related-header">
+              <div>
+                <p>RELATED PLACES</p>
 
-              <h2>
-                같은 분류의 다른 장소
-              </h2>
-            </div>
+                <h2>
+                  같은 분류의 다른 장소
+                </h2>
 
-            <div class="place-grid">
+                <span>
+                  {{ place.typeLabel }} 데이터에서
+                  함께 살펴볼 장소입니다.
+                </span>
+              </div>
+
+              <RouterLink
+                :to="categoryListRoute"
+              >
+                전체 {{ place.typeLabel }} 보기
+
+                <span aria-hidden="true">
+                  →
+                </span>
+              </RouterLink>
+            </header>
+
+            <div class="place-detail-related-grid">
               <PlaceCard
                 v-for="relatedPlace in relatedPlaces"
-                :key="
-                  `${relatedPlace.typeKey}-${relatedPlace.id}`
-                "
+                :key="`${relatedPlace.typeKey}-${relatedPlace.id}`"
                 :place="relatedPlace"
               />
             </div>
           </section>
+
+          <div class="place-detail-bottom-actions">
+            <RouterLink
+              to="/places"
+              class="dashboard-secondary-link"
+            >
+              전체 장소 목록
+            </RouterLink>
+
+            <RouterLink
+              :to="{
+                name: 'recommend',
+
+                query: {
+                  category: place.typeKey,
+                },
+              }"
+              class="dashboard-primary-link"
+            >
+              추천 코스 만들기
+
+              <span aria-hidden="true">
+                →
+              </span>
+            </RouterLink>
+          </div>
         </template>
       </div>
     </section>
