@@ -10,7 +10,7 @@ import {
 } from 'vue-router'
 
 import DefaultLayout from '../layouts/DefaultLayout.vue'
-
+import PlaceMiniMap from '../components/map/PlaceMiniMap.vue'
 import PlaceImage from '../components/place/PlaceImage.vue'
 import PlaceCard from '../components/place/PlaceCard.vue'
 
@@ -811,7 +811,10 @@ watch(
                   </div>
                 </dl>
               </article>
-
+              <PlaceMiniMap
+                :place="place"
+                height="360px"
+              />
               <article class="place-detail-dashboard-card">
                 <header class="place-detail-card-header">
                   <div>

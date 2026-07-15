@@ -59,6 +59,20 @@ const routes = [
         component: () => import('../pages/AboutPage.vue'),
     },
     {
+  path: '/map',
+  name: 'map',
+
+  component: () =>
+    import(
+      '../pages/MapPage.vue'
+    ),
+
+  meta: {
+    title:
+      '카카오 지도 · 현재 위치',
+  },
+},
+    {
         path: '/:pathMatch(.*)*',
         name: 'not-found',
         component: () => import('../pages/NotFoundPage.vue'),
